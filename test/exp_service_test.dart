@@ -24,10 +24,25 @@ void main() {
       );
     });
 
-    test('awards base EXP by difficulty', () {
-      expect(service.baseExp(TaskDifficulty.easy), 10);
-      expect(service.baseExp(TaskDifficulty.medium), 25);
-      expect(service.baseExp(TaskDifficulty.hard), 50);
+    test('planning EXP increases with farther scheduled time', () {
+      final createdAt = DateTime(2026, 1, 1, 8);
+      final shortPlan = _task(
+        createdAt,
+        createdAt.add(const Duration(hours: 2)),
+      );
+      final longPlan = _task(createdAt, createdAt.add(const Duration(days: 3)));
+
+      expect(
+        service.planningBaseExp(longPlan),
+        greaterThan(service.planningBaseExp(shortPlan)),
+      );
+      expect(service.planningBaseExp(longPlan), lessThanOrEqualTo(60));
+    });
+
+    test('uses difficulty as 1x/2x/3x multiplier', () {
+      expect(service.difficultyMultiplier(TaskDifficulty.easy), 1);
+      expect(service.difficultyMultiplier(TaskDifficulty.medium), 2);
+      expect(service.difficultyMultiplier(TaskDifficulty.hard), 3);
     });
 
     test('reduces EXP gently when completed late', () {
@@ -38,44 +53,36 @@ void main() {
         scheduledAt,
         difficulty: TaskDifficulty.hard,
       );
+      final base = service.baseExp(task);
 
-      expect(service.expectedExp(task, scheduledAt), 50);
+      expect(service.expectedExp(task, scheduledAt), base);
       expect(
         service.expectedExp(task, scheduledAt.add(const Duration(hours: 3))),
-        35,
+        (base * 0.7).round(),
       );
       expect(
         service.expectedExp(task, scheduledAt.add(const Duration(days: 2))),
-        20,
+        (base * 0.4).round(),
       );
+    });
+
+    test('returns 0 EXP for tasks planned less than 2 hours ahead', () {
+      final createdAt = DateTime(2026, 1, 1, 8);
+      final scheduledAt = createdAt.add(const Duration(minutes: 90));
+      final task = _task(
+        createdAt,
+        scheduledAt,
+        difficulty: TaskDifficulty.hard,
+      );
+
+      expect(service.expectedExp(task, scheduledAt), 0);
     });
 
     test('calculates profile levels from total EXP', () {
       expect(const Profile.empty().level, 1);
-      expect(
-        const Profile(
-          totalExp: 99,
-          streakCount: 0,
-          completedTaskCount: 0,
-        ).level,
-        1,
-      );
-      expect(
-        const Profile(
-          totalExp: 100,
-          streakCount: 0,
-          completedTaskCount: 0,
-        ).level,
-        2,
-      );
-      expect(
-        const Profile(
-          totalExp: 250,
-          streakCount: 0,
-          completedTaskCount: 0,
-        ).level,
-        3,
-      );
+      expect(const Profile(totalExp: 99, completedTaskCount: 0).level, 1);
+      expect(const Profile(totalExp: 100, completedTaskCount: 0).level, 2);
+      expect(const Profile(totalExp: 250, completedTaskCount: 0).level, 3);
     });
   });
 }

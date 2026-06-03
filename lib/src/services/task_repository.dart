@@ -13,11 +13,16 @@ abstract class TaskRepository {
   Future<Profile> loadProfile();
 
   Future<void> saveProfile(Profile profile);
+
+  Future<bool> loadOnboardingComplete();
+
+  Future<void> saveOnboardingComplete(bool complete);
 }
 
 class SharedPreferencesTaskRepository implements TaskRepository {
   static const _tasksKey = 'boring_tusk.tasks';
   static const _profileKey = 'boring_tusk.profile';
+  static const _onboardingCompleteKey = 'boring_tusk.onboarding_complete';
 
   @override
   Future<List<BoringTuskTask>> loadTasks() async {
@@ -55,5 +60,17 @@ class SharedPreferencesTaskRepository implements TaskRepository {
   Future<void> saveProfile(Profile profile) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(_profileKey, jsonEncode(profile.toJson()));
+  }
+
+  @override
+  Future<bool> loadOnboardingComplete() async {
+    final preferences = await SharedPreferences.getInstance();
+    return preferences.getBool(_onboardingCompleteKey) ?? false;
+  }
+
+  @override
+  Future<void> saveOnboardingComplete(bool complete) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(_onboardingCompleteKey, complete);
   }
 }

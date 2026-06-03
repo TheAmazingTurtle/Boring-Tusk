@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../models/profile.dart';
 import '../models/task.dart';
 
@@ -8,15 +10,29 @@ class ExpService {
     return task.scheduledAt.difference(task.createdAt) >= minimumLeadTime;
   }
 
-  int baseExp(TaskDifficulty difficulty) {
+  int planningBaseExp(BoringTuskTask task) {
+    if (!isEligible(task)) {
+      return 0;
+    }
+
+    final leadHours =
+        task.scheduledAt.difference(task.createdAt).inMinutes / 60;
+    return math.min(60, 10 + (12 * math.log(leadHours / 2)).round());
+  }
+
+  int difficultyMultiplier(TaskDifficulty difficulty) {
     switch (difficulty) {
       case TaskDifficulty.easy:
-        return 10;
+        return 1;
       case TaskDifficulty.medium:
-        return 25;
+        return 2;
       case TaskDifficulty.hard:
-        return 50;
+        return 3;
     }
+  }
+
+  int baseExp(BoringTuskTask task) {
+    return planningBaseExp(task) * difficultyMultiplier(task.difficulty);
   }
 
   int expectedExp(BoringTuskTask task, DateTime completedAt) {
@@ -24,7 +40,7 @@ class ExpService {
       return 0;
     }
 
-    final base = baseExp(task.difficulty);
+    final base = baseExp(task);
     if (!completedAt.isAfter(task.scheduledAt)) {
       return base;
     }
@@ -41,7 +57,6 @@ class ExpService {
     return profile.copyWith(
       totalExp: profile.totalExp + awardedExp,
       completedTaskCount: profile.completedTaskCount + 1,
-      streakCount: profile.streakCount + 1,
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:boring_tusk/src/services/task_repository.dart';
 class MemoryTaskRepository implements TaskRepository {
   List<BoringTuskTask> storedTasks = [];
   Profile storedProfile = const Profile.empty();
+  bool storedOnboardingComplete = true;
 
   @override
   Future<List<BoringTuskTask>> loadTasks() async => storedTasks;
@@ -21,6 +22,14 @@ class MemoryTaskRepository implements TaskRepository {
   @override
   Future<void> saveTasks(List<BoringTuskTask> tasks) async {
     storedTasks = tasks;
+  }
+
+  @override
+  Future<bool> loadOnboardingComplete() async => storedOnboardingComplete;
+
+  @override
+  Future<void> saveOnboardingComplete(bool complete) async {
+    storedOnboardingComplete = complete;
   }
 }
 

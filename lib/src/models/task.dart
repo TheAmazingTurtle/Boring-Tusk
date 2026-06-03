@@ -15,7 +15,7 @@ enum TaskDifficulty {
   }
 }
 
-enum TaskStatus { pending, completed }
+enum TaskStatus { pending, completed, canceled }
 
 class BoringTuskTask {
   const BoringTuskTask({
@@ -28,6 +28,8 @@ class BoringTuskTask {
     required this.status,
     required this.awardedExp,
     this.completedAt,
+    this.canceledAt,
+    this.cancellationReason,
   });
 
   final String id;
@@ -38,9 +40,13 @@ class BoringTuskTask {
   final TaskDifficulty difficulty;
   final TaskStatus status;
   final DateTime? completedAt;
+  final DateTime? canceledAt;
+  final String? cancellationReason;
   final int awardedExp;
 
   bool get isCompleted => status == TaskStatus.completed;
+
+  bool get isCanceled => status == TaskStatus.canceled;
 
   BoringTuskTask copyWith({
     String? id,
@@ -50,7 +56,9 @@ class BoringTuskTask {
     DateTime? createdAt,
     TaskDifficulty? difficulty,
     TaskStatus? status,
-    DateTime? completedAt,
+    Object? completedAt = _unchanged,
+    Object? canceledAt = _unchanged,
+    Object? cancellationReason = _unchanged,
     int? awardedExp,
   }) {
     return BoringTuskTask(
@@ -61,7 +69,15 @@ class BoringTuskTask {
       createdAt: createdAt ?? this.createdAt,
       difficulty: difficulty ?? this.difficulty,
       status: status ?? this.status,
-      completedAt: completedAt ?? this.completedAt,
+      completedAt: completedAt == _unchanged
+          ? this.completedAt
+          : completedAt as DateTime?,
+      canceledAt: canceledAt == _unchanged
+          ? this.canceledAt
+          : canceledAt as DateTime?,
+      cancellationReason: cancellationReason == _unchanged
+          ? this.cancellationReason
+          : cancellationReason as String?,
       awardedExp: awardedExp ?? this.awardedExp,
     );
   }
@@ -76,6 +92,8 @@ class BoringTuskTask {
       'difficulty': difficulty.name,
       'status': status.name,
       'completedAt': completedAt?.toIso8601String(),
+      'canceledAt': canceledAt?.toIso8601String(),
+      'cancellationReason': cancellationReason,
       'awardedExp': awardedExp,
     };
   }
@@ -92,7 +110,13 @@ class BoringTuskTask {
       completedAt: json['completedAt'] == null
           ? null
           : DateTime.parse(json['completedAt'] as String),
+      canceledAt: json['canceledAt'] == null
+          ? null
+          : DateTime.parse(json['canceledAt'] as String),
+      cancellationReason: json['cancellationReason'] as String?,
       awardedExp: json['awardedExp'] as int? ?? 0,
     );
   }
 }
+
+const _unchanged = Object();
