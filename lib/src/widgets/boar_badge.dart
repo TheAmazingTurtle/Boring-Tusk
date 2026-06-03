@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'boar_mascot.dart';
+
 class BoarBadge extends StatelessWidget {
   const BoarBadge({super.key});
 
@@ -7,7 +9,7 @@ class BoarBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return CircleAvatar(
       backgroundColor: const Color(0xFFFFD17A),
-      child: Text('🐗', style: Theme.of(context).textTheme.titleLarge),
+      child: const BoarMascot(size: 38),
     );
   }
 }
