@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'screens/home_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'services/app_controller.dart';
 import 'theme.dart';
 
@@ -15,7 +16,16 @@ class BoringTuskApp extends StatelessWidget {
       title: 'BoringTusk',
       debugShowCheckedModeBanner: false,
       theme: buildBoringTuskTheme(),
-      home: HomeScreen(controller: controller),
+      home: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) {
+          if (!controller.onboardingComplete) {
+            return OnboardingScreen(controller: controller);
+          }
+
+          return HomeScreen(controller: controller);
+        },
+      ),
     );
   }
 }

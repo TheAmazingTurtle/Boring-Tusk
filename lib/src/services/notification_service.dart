@@ -42,7 +42,7 @@ class AppNotificationService {
 
     await _plugin.zonedSchedule(
       id: task.id.hashCode,
-      title: 'BoringTusk charge time 🐗',
+      title: 'BoringTusk charge time',
       body: task.title,
       scheduledDate: tz.TZDateTime.from(task.scheduledAt, tz.local),
       notificationDetails: details,

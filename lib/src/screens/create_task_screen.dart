@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/task.dart';
-import '../services/exp_service.dart';
 import '../services/app_controller.dart';
+import '../services/exp_service.dart';
+import '../widgets/boar_mascot.dart';
+import '../widgets/tusk_components.dart';
 
 class CreateTaskScreen extends StatefulWidget {
   const CreateTaskScreen({super.key, required this.controller});
@@ -32,8 +34,19 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final eligible =
-        _scheduledAt.difference(DateTime.now()) >= ExpService.minimumLeadTime;
+    final previewTask = BoringTuskTask(
+      id: 'preview',
+      title: _titleController.text,
+      notes: _notesController.text,
+      scheduledAt: _scheduledAt,
+      createdAt: DateTime.now(),
+      difficulty: _difficulty,
+      status: TaskStatus.pending,
+      awardedExp: 0,
+    );
+    final expService = ExpService();
+    final eligible = expService.isEligible(previewTask);
+    final previewExp = expService.expectedExp(previewTask, _scheduledAt);
 
     return Scaffold(
       appBar: AppBar(title: const Text('New charge')),
@@ -42,23 +55,48 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(
-              'Aim the tusk',
-              style: Theme.of(
-                context,
-              ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900),
+            TuskPanel(
+              color: const Color(0xFF4A2E1E),
+              borderColor: const Color(0xFF4A2E1E),
+              child: Row(
+                children: [
+                  const BoarMascot(size: 64, mood: BoarMood.charging),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Make a tiny pact',
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w900,
+                              ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Choose one boring thing future-you can actually do. Once committed, only notes can change.',
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
-            const Text('Pick one boring thing future-you can actually do.'),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
             TextFormField(
               key: const Key('task-title-field'),
               controller: _titleController,
-              decoration: const InputDecoration(labelText: 'Task title'),
+              decoration: const InputDecoration(
+                labelText: 'Task title',
+                helperText: 'Example: clear the sink, email the dentist',
+              ),
               textInputAction: TextInputAction.next,
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
-                  return 'Give the boar a target.';
+                  return 'Give Bramble one clear target.';
                 }
                 return null;
               },
@@ -66,7 +104,10 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _notesController,
-              decoration: const InputDecoration(labelText: 'Notes optional'),
+              decoration: const InputDecoration(
+                labelText: 'Notes optional',
+                helperText: 'Add context, supplies, or a smaller first step.',
+              ),
               maxLines: 3,
             ),
             const SizedBox(height: 18),
@@ -75,11 +116,9 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
               onChanged: (value) => setState(() => _scheduledAt = value),
             ),
             const SizedBox(height: 18),
-            Text(
-              'Difficulty',
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            TuskSectionHeader(
+              title: 'Difficulty',
+              subtitle: 'Use this as honesty, not judgment.',
             ),
             const SizedBox(height: 8),
             SegmentedButton<TaskDifficulty>(
@@ -100,9 +139,12 @@ class _CreateTaskScreenState extends State<CreateTaskScreen> {
             const SizedBox(height: 18),
             _EligibilityCard(
               eligible: eligible,
-              baseExp: ExpService().baseExp(_difficulty),
+              previewExp: previewExp,
+              multiplier: expService.difficultyMultiplier(_difficulty),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 12),
+            const _ReminderNote(),
+            const SizedBox(height: 24),
             FilledButton.icon(
               key: const Key('save-task-button'),
               onPressed: _saveTask,
@@ -145,13 +187,27 @@ class _DateTimePickerTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        leading: const Icon(Icons.schedule),
-        title: const Text('Scheduled for'),
-        subtitle: Text(DateFormat('EEE, MMM d • h:mm a').format(scheduledAt)),
-        trailing: const Icon(Icons.edit_calendar),
-        onTap: () => _pickDateTime(context),
+    return TuskPanel(
+      onTap: () => _pickDateTime(context),
+      child: Row(
+        children: [
+          const BoarMascot(size: 46, mood: BoarMood.idle),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'When will future-you charge?',
+                  style: TextStyle(fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 4),
+                Text(DateFormat('EEE, MMM d • h:mm a').format(scheduledAt)),
+              ],
+            ),
+          ),
+          const Icon(Icons.edit_calendar, color: Color(0xFF8C7A63)),
+        ],
       ),
     );
   }
@@ -188,32 +244,56 @@ class _DateTimePickerTile extends StatelessWidget {
 }
 
 class _EligibilityCard extends StatelessWidget {
-  const _EligibilityCard({required this.eligible, required this.baseExp});
+  const _EligibilityCard({
+    required this.eligible,
+    required this.previewExp,
+    required this.multiplier,
+  });
 
   final bool eligible;
-  final int baseExp;
+  final int previewExp;
+  final int multiplier;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return TuskPanel(
       color: eligible
           ? const Color(0xFFFFE8B0)
           : Theme.of(context).colorScheme.errorContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Icon(eligible ? Icons.bolt : Icons.info_outline),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                eligible
-                    ? 'EXP eligible: worth up to $baseExp EXP.'
-                    : 'Too soon for EXP. Schedule at least 2 hours ahead.',
-              ),
+      borderColor: eligible
+          ? const Color(0xFFC88322)
+          : Theme.of(context).colorScheme.error,
+      child: Row(
+        children: [
+          BoarMascot(
+            size: 46,
+            mood: eligible ? BoarMood.happy : BoarMood.sleeping,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              eligible
+                  ? '$previewExp EXP if done on time. Planning ahead sets the base; difficulty applies a ${multiplier}x multiplier.'
+                  : 'Too soon for EXP. Schedule at least 2 hours ahead; you can still commit for 0 EXP.',
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReminderNote extends StatelessWidget {
+  const _ReminderNote();
+
+  @override
+  Widget build(BuildContext context) {
+    return TuskPanel(
+      color: const Color(0xFFFFFBF2),
+      padding: const EdgeInsets.all(14),
+      child: const Text(
+        'BoringTusk schedules one Android reminder at the committed time. If notifications are off, Android may ask you to allow them.',
       ),
     );
   }
